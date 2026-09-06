@@ -1,10 +1,11 @@
-# Goat Together!
+# Goat Together! 
+<img width="600" height="auto" alt="image" src="https://github.com/user-attachments/assets/0356f5a7-bdc0-4a9e-a18a-9c20577c3240" />
 
-## CS Girlies Annual Hackathon 2026: Technology for Wellness
+## CS Girlies Hackathon 2026: Technology for Wellness
 
 Track: Wellness (Intermediate)
 
-Bonus Track Submission: Best Use of AI
+Bonus Track: Best Use of AI
 
 Team: Kayla Sison & Parineet Sond
 
@@ -15,6 +16,14 @@ When you want to study for a tough exam, sitting in a quiet library next to a fr
 We also looked at how obsessed people are with maintaining Snapchat streaks or TikTok trends and wondered: What if we directed that daily engagement toward building healthy habits with a friend?
 
 Goat Together! is a gamified, dual-accountability mobile app. Instead of just self-reporting or checking a box, you and an accountability partner can set daily wellness goals with each other. To check off a goal, you take a photo proof that your friend has to review and approve. As you keep your streak going, you earn coins to care for and customize your shared virtual pet goat.
+
+| Login Screen | Sign Up Screen | Friends List | Add Friend Modal |
+|-----|-----|-----|-----|
+| <img width="175" height="auto" alt="login FINAL" src="https://github.com/user-attachments/assets/5073adc2-7066-48fa-90e8-4af4a6d866f5" /> | <img width="175" height="auto" alt="signup FINAL" src="https://github.com/user-attachments/assets/a9b57b32-2f8d-403d-b944-582e1760c764" /> | <img width="175" height="auto" alt="your pets FINAL" src="https://github.com/user-attachments/assets/765ba737-f5c2-43f8-a4d0-a38b0ffb23eb" /> | <img width="175" height="auto" alt="add friend modal FINAL" src="https://github.com/user-attachments/assets/ad626661-52b1-42c7-bf02-3f4ac47a85f9" /> |
+| **All Goals** | **Main Camera** | **Attach to Goal** | **Verify Goal** |
+| <img width="175" height="auto" alt="goals FINAL" src="https://github.com/user-attachments/assets/10d83682-b9a4-4c96-a81b-8a6c61cefedc" /> | <img width="175" height="auto" alt="image" src="https://github.com/user-attachments/assets/9832f8e9-f4bb-477c-ac53-cc9123ac9ec0" /> | <img width="175" height="auto" alt="image" src="https://github.com/user-attachments/assets/eb8dd8bd-3aff-4bb6-8f5f-bcffce7b26f1" /> | <img width="175" height="auto" alt="friend FINAL" src="https://github.com/user-attachments/assets/654cb0a5-7200-45d8-a790-430c04ce5e9c" /> |
+| **Friend Page** | **Shop** | **Add Goal Modal** | **Add Goal Modal + Tip** |
+| <img width="175" height="auto" alt="friend page FINAL" src="https://github.com/user-attachments/assets/7f963ec1-a5bf-40ce-b739-ee004cb9b5dc" /> | <img width="175" height="auto" alt="shop FINAL" src="https://github.com/user-attachments/assets/5c39c5e2-f095-4bd0-9bb1-38bd53a91f64" /> | <img width="175" height="auto" alt="add goal modal FINAL" src="https://github.com/user-attachments/assets/2f89422c-3aa2-427e-b564-7250b47f197a" /> | <img width="175" height="auto" alt="add goal modal tip FINAL" src="https://github.com/user-attachments/assets/38137623-e7c9-4cbc-b82a-5c53c3d40a8b" /> |
 
 ## How We Hit the Judging Criteria
 
