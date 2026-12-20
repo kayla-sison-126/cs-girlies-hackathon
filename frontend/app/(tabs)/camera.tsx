@@ -270,10 +270,10 @@ export default function GlobalCameraScreen() {
     <View style={styles.container}>
       <StatusBar hidden={true} />
       {capturedPhoto ? (
-        <View style={StyleSheet.absoluteFillObject}>
+        <View style={StyleSheet.absoluteFill}>
           <Image
             source={{ uri: capturedPhoto }}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
           />
 
           <SafeAreaView style={styles.overlayContainer}>
@@ -413,10 +413,10 @@ export default function GlobalCameraScreen() {
           </Modal>
         </View>
       ) : (
-        <View style={StyleSheet.absoluteFillObject}>
+        <View style={StyleSheet.absoluteFill}>
           <CameraView
             ref={cameraRef}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
             facing={facing}
           />
 

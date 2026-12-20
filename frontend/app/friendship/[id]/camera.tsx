@@ -392,10 +392,10 @@ export default function FriendCameraScreen() {
       <StatusBar hidden={true} />
 
       {capturedPhoto ? (
-        <View style={StyleSheet.absoluteFillObject}>
+        <View style={StyleSheet.absoluteFill}>
           <Image
             source={{ uri: capturedPhoto }}
-            style={StyleSheet.absoluteFillObject}
+            style={StyleSheet.absoluteFill}
           />
 
           <SafeAreaView style={styles.overlayContainer}>
@@ -594,13 +594,13 @@ export default function FriendCameraScreen() {
       ) : (
         <View
           style={
-            StyleSheet.absoluteFillObject
+            StyleSheet.absoluteFill
           }
         >
           <CameraView
             ref={cameraRef}
             style={
-              StyleSheet.absoluteFillObject
+              StyleSheet.absoluteFill
             }
             facing={facing}
           />
