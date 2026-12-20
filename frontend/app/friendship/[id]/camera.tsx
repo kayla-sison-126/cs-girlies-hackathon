@@ -189,7 +189,9 @@ export default function FriendCameraScreen() {
       /*
        * Make sure the friendship relationship exists.
        */
-      const friendship = goal.friendships;
+      const friendship = Array.isArray(goal.friendships)
+        ? goal.friendships[0]
+        : goal.friendships;
 
       if (!friendship) {
         throw new Error(
