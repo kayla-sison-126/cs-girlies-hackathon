@@ -1,5 +1,4 @@
 import { supabase } from './supabase';
-import { createPet } from './pets';
 
 /*
  * Get the current user's personal pairing code.
@@ -167,9 +166,7 @@ export async function declineFriendRequest(
   }
 }
 
-export async function acceptFriendRequest(
-  requestId: string
-) {
+export async function acceptFriendRequest(requestId: string) {
   const {
     data: { user },
     error: userError,
@@ -179,65 +176,84 @@ export async function acceptFriendRequest(
     throw new Error('You must be logged in.');
   }
 
-  // Get the pending request
-  const { data: request, error: requestError } =
-    await supabase
-      .from('friend_requests')
-      .select(
-        'id, sender_id, receiver_id, status'
-      )
-      .eq('id', requestId)
-      .eq('receiver_id', user.id)
-      .eq('status', 'pending')
-      .single();
+  // Get the pending friend request
+  const { data: request, error: requestError } = await supabase
+    .from('friend_requests')
+    .select('id, sender_id, receiver_id, status')
+    .eq('id', requestId)
+    .eq('receiver_id', user.id)
+    .eq('status', 'pending')
+    .single();
 
   if (requestError) {
     throw requestError;
   }
 
-  // Create a friendship code for the friendship row.
-  // The actual friend-request system uses personal
-  // profile pairing codes.
-  const friendshipCode =
-    Math.random()
+  // Check whether the friendship already exists
+  const { data: existingFriendship, error: lookupError } =
+    await supabase
+      .from('friendships')
+      .select('*')
+      .or(
+        `and(user_a_id.eq.${request.sender_id},user_b_id.eq.${request.receiver_id}),and(user_a_id.eq.${request.receiver_id},user_b_id.eq.${request.sender_id})`
+      )
+      .maybeSingle();
+
+  if (lookupError) {
+    throw lookupError;
+  }
+
+  let friendship = existingFriendship;
+
+  // Only create a friendship if one does not exist
+  if (!friendship) {
+    const friendshipCode = Math.random()
       .toString(36)
       .substring(2, 10)
       .toUpperCase();
 
-  // Create the friendship
-    // Create the friendship
-  const {
-    data: friendship,
-    error: friendshipError,
-  } = await supabase
-    .from('friendships')
-    .insert({
-      user_a_id: request.sender_id,
-      user_b_id: request.receiver_id,
-      pairing_code: friendshipCode,
-    })
-    .select()
-    .single();
+    const { data, error } = await supabase
+      .from('friendships')
+      .insert({
+        user_a_id: request.sender_id,
+        user_b_id: request.receiver_id,
+        pairing_code: friendshipCode,
+      })
+      .select()
+      .single();
 
-  if (friendshipError) {
-    throw friendshipError;
+    if (error) {
+      throw error;
+    }
+
+    friendship = data;
   }
 
-  // Create the shared pet for this friendship
-  await createPet(
-    friendship.id,
-    'Buddy'
-  );
+  // Supabase automatically creates the shared pet.
+  // Verify that it exists before accepting the request.
+  const { data: pet, error: petError } = await supabase
+    .from('pets')
+    .select('id')
+    .eq('friendship_id', friendship.id)
+    .maybeSingle();
 
-  // Mark request as accepted
-  const { error: updateError } =
-    await supabase
-      .from('friend_requests')
-      .update({
-        status: 'accepted',
-      })
-      .eq('id', requestId)
-      .eq('receiver_id', user.id);
+  if (petError) {
+    throw petError;
+  }
+
+  if (!pet) {
+    throw new Error('Shared pet was not created.');
+  }
+
+  // Mark the request as accepted
+  const { error: updateError } = await supabase
+    .from('friend_requests')
+    .update({ status: 'accepted' })
+    .eq('id', requestId)
+    .eq('receiver_id', user.id)
+    .eq('status', 'pending')
+    .select('id')
+    .single();
 
   if (updateError) {
     throw updateError;
