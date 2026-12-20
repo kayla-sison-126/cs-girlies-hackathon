@@ -30,7 +30,7 @@ export default function GlobalTabLayout() {
         options={{
           title: 'Buddies',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="people-outline" size={size} color={color} />
+            <Ionicons name="people-outline" size={size} color={typeof color === 'number' ? undefined : color ?? undefined} />
           ),
         }}
       />
@@ -39,7 +39,7 @@ export default function GlobalTabLayout() {
         options={{
           title: 'All Goals',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="checkbox-outline" size={size} color={color} />
+            <Ionicons name="checkbox-outline" size={size} color={typeof color === 'number' ? undefined : color ?? undefined} />
           ),
         }}
       />
@@ -49,7 +49,7 @@ export default function GlobalTabLayout() {
           title: 'Global Camera',
           headerShown: false,
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="camera-outline" size={size} color={color} />
+            <Ionicons name="camera-outline" size={size} color={typeof color === 'number' ? undefined : color ?? undefined} />
           ),
         }}
       />
