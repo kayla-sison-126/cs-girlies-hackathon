@@ -1,4 +1,7 @@
 import React, { useCallback, useState } from "react";
+
+import WeeklyInsights from '../../../components/WeeklyInsights';
+
 import {
   View,
   Text,
@@ -709,6 +712,13 @@ const myGoals = goals.filter(
             styles.scrollContent
           }
         >
+
+        {typeof id === 'string' && (
+          <WeeklyInsights
+            key={id}
+            friendshipId={id}
+          />
+        )}
           {/* GOALS FOR FRIEND */}
           <Text
             style={

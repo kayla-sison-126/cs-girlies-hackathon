@@ -501,6 +501,12 @@
       "verify_jwt": false,
       "import_map": "./functions/generate-goals/deno.json",
       "entrypoint": "./functions/generate-goals/index.ts"
+    },
+    "weekly-insights": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/weekly-insights/deno.json",
+      "entrypoint": "./functions/weekly-insights/index.ts"
     }
   }
 }
