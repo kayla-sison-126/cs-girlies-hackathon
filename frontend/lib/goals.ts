@@ -267,3 +267,76 @@ export async function getAllUserGoals() {
     userId: user.id,
   };
 }
+
+
+
+export async function createMultipleGoals(
+  friendshipId: string,
+  goals: { title: string; description: string }[],
+  assignedTo: string,
+  isVerifiable: boolean
+) {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) {
+    throw new Error('You must be logged in.');
+  }
+
+  if (
+    goals.length < 1 ||
+    goals.length > 5 ||
+    goals.some(goal =>
+      !goal.title.trim() ||
+      goal.title.trim().length > 100 ||
+      goal.description.trim().length > 250
+    )
+  ) {
+    throw new Error('Invalid goals.');
+  }
+
+  const { data: friendship, error: friendshipError } =
+    await supabase
+      .from('friendships')
+      .select('user_a_id, user_b_id')
+      .eq('id', friendshipId)
+      .single();
+
+  if (friendshipError || !friendship) {
+    throw new Error('Friendship not found.');
+  }
+
+  const members = [
+    friendship.user_a_id,
+    friendship.user_b_id,
+  ];
+
+  if (
+    !members.includes(user.id) ||
+    !members.includes(assignedTo)
+  ) {
+    throw new Error('Invalid friendship member.');
+  }
+
+  const rows = goals.map(goal => ({
+    friendship_id: friendshipId,
+    created_by: user.id,
+    assigned_to: assignedTo,
+    title: goal.title.trim(),
+    description: goal.description.trim() || null,
+    is_verifiable: isVerifiable,
+  }));
+
+  const { data, error } = await supabase
+    .from('goals')
+    .insert(rows)
+    .select();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
+}

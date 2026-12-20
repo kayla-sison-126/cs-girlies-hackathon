@@ -14,7 +14,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 
-import { createGoal } from '../../../lib/goals';
+import {
+  createGoal,
+  createMultipleGoals,
+} from '../../../lib/goals';
+
+import AIGoalPlanner from '../../../components/AIGoalPlanner';
+import type { GoalSuggestion } from '../../../lib/ai';
+
 import {
   getCurrentUser,
   getFriendId,
@@ -66,6 +73,37 @@ export default function CreateGoalScreen() {
     }
   }
 
+  async function handleSaveAIGoals(goals: GoalSuggestion[]) {
+    if (saving) return;
+
+    if (!id || !currentUserId || !friendId) {
+      throw new Error('Could not determine friendship members.');
+    }
+
+    const selectedUserId =
+      assignedTo === 'me' ? currentUserId : friendId;
+
+    setSaving(true);
+
+    try {
+      await createMultipleGoals(
+        id,
+        goals,
+        selectedUserId,
+        isVerifiable
+      );
+
+      Alert.alert(
+        'Goals Created!',
+        `${goals.length} new goals have been added.`
+      );
+
+      router.back();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function handleCreateGoal() {
     try {
       if (!id) {
@@ -111,7 +149,10 @@ export default function CreateGoalScreen() {
             <Text style={styles.loadingText}>Loading...</Text>
           </View>
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             {/* Header Close Button */}
             <View style={styles.headerRow}>
               <Text style={styles.modalTitle}>Add New Goal</Text>
@@ -207,6 +248,12 @@ export default function CreateGoalScreen() {
                 <Text style={styles.infoCircleText}>?</Text>
               </TouchableOpacity>
             </View>
+
+
+            <AIGoalPlanner
+              disabled={saving}
+              onSave={handleSaveAIGoals}
+            />
 
             {/* TIP BOX / EXPLANATION */}
             {showTip && (
