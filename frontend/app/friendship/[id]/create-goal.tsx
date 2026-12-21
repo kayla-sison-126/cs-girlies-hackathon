@@ -250,10 +250,14 @@ export default function CreateGoalScreen() {
             </View>
 
 
-            <AIGoalPlanner
-              disabled={saving}
-              onSave={handleSaveAIGoals}
-            />
+            {typeof id === 'string' && (
+              <AIGoalPlanner
+                key={id}
+                friendshipId={id}
+                disabled={saving}
+                onSave={handleSaveAIGoals}
+              />
+            )}
 
             {/* TIP BOX / EXPLANATION */}
             {showTip && (
