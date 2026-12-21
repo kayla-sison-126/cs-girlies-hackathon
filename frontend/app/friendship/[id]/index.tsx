@@ -510,11 +510,10 @@ const canReview =
     );
   }
 
-  const friendGoalsToReview =
-  goals.filter(
+  const friendGoalsToReview = goals.filter(
     (g) =>
       !g.assignedToUser &&
-      g.canReview
+      g.assignedTo !== null
   );
 
 const myGoals = goals.filter(
@@ -746,7 +745,7 @@ const myGoals = goals.filter(
                     styles.goalTitle
                   }
                 >
-                  No pending goals
+                  No Goals Yet!
                 </Text>
 
                 <Text
