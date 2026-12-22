@@ -1,5 +1,4 @@
-
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { setLastTab } from '../../lib/lastTab';
 
 import {
@@ -11,27 +10,16 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  Modal,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, Tabs } from 'expo-router';
+import { useRouter, useFocusEffect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 
-import {
-  getAllUserGoals,
-  completeGoal,
-} from '../../lib/goals';
-
+import { getAllUserGoals, completeGoal } from '../../lib/goals';
 import { getFriendProfile } from '../../lib/friendships';
-import { supabase } from '../../lib/supabase';
-
-// Fixed demo image.
-// Put the image at:
-// assets/images/demo-image.jpg
-const DEMO_PROOF_IMAGE = require('../../assets/images/demo-image.jpg');
 
 type Goal = {
   id: string;
@@ -60,29 +48,11 @@ export default function AllGoalsScreen() {
   const [completingGoal, setCompletingGoal] =
     useState<string | null>(null);
 
-  // Current logged-in user
   const [currentUserId, setCurrentUserId] =
     useState<string | null>(null);
 
-  // Demo verification modal
-  const [reviewModalVisible, setReviewModalVisible] =
-    useState(false);
-
-  const [selectedGoal, setSelectedGoal] =
-    useState<Goal | null>(null);
-
-  const [reviewingGoal, setReviewingGoal] =
-    useState(false);
-
-  useEffect(() => {
-    loadGoals();
-  }, []);
-
-  useEffect(() => {
-    setLastTab('/(tabs)/goals');
-  }, []);
-
-  async function loadGoals() {
+  // Load all goals belonging to the current user.
+  const loadGoals = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -118,8 +88,7 @@ export default function AllGoalsScreen() {
           let friendName = 'Friend';
 
           if (friendId) {
-            const profile =
-              await getFriendProfile(friendId);
+            const profile = await getFriendProfile(friendId);
 
             if (profile?.username) {
               friendName = profile.username;
@@ -135,15 +104,11 @@ export default function AllGoalsScreen() {
 
       setGoals(
         formattedGoals.filter(
-          (goal): goal is Goal =>
-            goal !== null
+          (goal): goal is Goal => goal !== null
         )
       );
     } catch (error) {
-      console.error(
-        'Failed to load goals:',
-        error
-      );
+      console.error('Failed to load goals:', error);
 
       Alert.alert(
         'Error',
@@ -152,46 +117,40 @@ export default function AllGoalsScreen() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  /*
-   * ------------------------------------------------
-   * NORMAL CHECK-OFF GOAL
-   * ------------------------------------------------
-   *
-   * Used when the goal does NOT require photo
-   * verification.
-   */
-  async function handleCompleteGoal(
-    goalId: string
-  ) {
+  // Refresh goals whenever this screen becomes active.
+  useFocusEffect(
+    useCallback(() => {
+      setLastTab('/(tabs)/goals');
+      void loadGoals();
+    }, [loadGoals])
+  );
+
+  // Complete non-photo goals through the backend RPC.
+  async function handleCompleteGoal(goalId: string) {
+    const goal = goals.find((item) => item.id === goalId);
+
+    if (
+      !currentUserId ||
+      completingGoal ||
+      !goal ||
+      goal.is_verifiable ||
+      goal.assigned_to !== currentUserId ||
+      goal.completed_by !== null
+    ) {
+      return;
+    }
+
     try {
       setCompletingGoal(goalId);
 
-      const result =
-        await completeGoal(goalId);
+      await completeGoal(goalId);
 
-      setGoals((currentGoals) =>
-        currentGoals.map((goal) =>
-          goal.id === goalId
-            ? {
-                ...goal,
-                completed_by:
-                  result.completed_by ??
-                  currentUserId ??
-                  'completed',
-                completed_at:
-                  result.completed_at ??
-                  new Date().toISOString(),
-              }
-            : goal
-        )
-      );
+      // Reload the actual database state.
+      await loadGoals();
     } catch (error) {
-      console.error(
-        'Failed to complete goal:',
-        error
-      );
+      console.error('Failed to complete goal:', error);
 
       Alert.alert(
         'Error',
@@ -204,158 +163,17 @@ export default function AllGoalsScreen() {
     }
   }
 
-  /*
-   * ------------------------------------------------
-   * OPEN DEMO VERIFICATION
-   * ------------------------------------------------
-   *
-   * We intentionally do NOT query goal_proofs here.
-   *
-   * For the demo, every verifiable goal uses the
-   * same local demo image.
-   */
-  function handleVerifyGoal(goal: Goal) {
-    setSelectedGoal(goal);
-    setReviewModalVisible(true);
-  }
-
-  /*
-   * ------------------------------------------------
-   * APPROVE DEMO PROOF
-   * ------------------------------------------------
-   *
-   * The creator is verifying the friend's goal.
-   *
-   * The assigned friend receives the completed_by
-   * value because they are the person who completed
-   * the goal.
-   */
-  async function handleApproveGoal() {
-    if (!selectedGoal) {
-      return;
-    }
-
-    try {
-      setReviewingGoal(true);
-
-      const now =
-        new Date().toISOString();
-
-      const {
-        data: completedGoal,
-        error,
-      } = await supabase
-        .from('goals')
-        .update({
-          completed_by:
-            selectedGoal.assigned_to,
-          completed_at: now,
-        })
-        .eq('id', selectedGoal.id)
-        .select()
-        .single();
-
-      if (error) {
-        throw error;
-      }
-
-      /*
-       * Update the UI immediately.
-       */
-      setGoals((currentGoals) =>
-        currentGoals.map((goal) =>
-          goal.id === selectedGoal.id
-            ? {
-                ...goal,
-                completed_by:
-                  completedGoal.completed_by ??
-                  selectedGoal.assigned_to,
-                completed_at:
-                  completedGoal.completed_at ??
-                  now,
-              }
-            : goal
-        )
-      );
-
-      /*
-       * Close the modal.
-       */
-      setReviewModalVisible(false);
-      setSelectedGoal(null);
-
-      Alert.alert(
-        'Goal Verified!',
-        'The goal has been checked off successfully.'
-      );
-    } catch (error: any) {
-      console.error(
-        'Failed to approve goal:',
-        error
-      );
-
-      Alert.alert(
-        'Verification Failed',
-        error?.message ??
-          'Could not check off this goal.'
-      );
-    } finally {
-      setReviewingGoal(false);
-    }
-  }
-
-  /*
-   * ------------------------------------------------
-   * REJECT DEMO PROOF
-   * ------------------------------------------------
-   *
-   * For the demo, simply close the verification
-   * window. The goal stays incomplete.
-   */
-  function handleRejectGoal() {
-    if (reviewingGoal) {
-      return;
-    }
-
-    setReviewModalVisible(false);
-    setSelectedGoal(null);
-  }
-
-  /*
-   * ------------------------------------------------
-   * CLOSE MODAL
-   * ------------------------------------------------
-   */
-  function closeReviewModal() {
-    if (reviewingGoal) {
-      return;
-    }
-
-    setReviewModalVisible(false);
-    setSelectedGoal(null);
-  }
-
-  /*
-   * ------------------------------------------------
-   * LOADING
-   * ------------------------------------------------
-   */
+  // Loading state.
   if (!fontsLoaded || loading) {
     return (
-      <SafeAreaView
-        style={styles.container}
-      >
-        <View
-          style={styles.loadingContainer}
-        >
+      <SafeAreaView style={styles.container}>
+        <View style={styles.loadingContainer}>
           <ActivityIndicator
             size="large"
             color="#824A20"
           />
 
-          <Text
-            style={styles.loadingText}
-          >
+          <Text style={styles.loadingText}>
             Loading your goals...
           </Text>
         </View>
@@ -363,19 +181,13 @@ export default function AllGoalsScreen() {
     );
   }
 
-  /*
-   * ------------------------------------------------
-   * GOAL SECTIONS
-   * ------------------------------------------------
-   */
+  // Separate active and completed goals.
   const dailyGoals = goals.filter(
-    (goal) =>
-      goal.completed_by === null
+    (goal) => goal.completed_by === null
   );
 
   const completedGoals = goals.filter(
-    (goal) =>
-      goal.completed_by !== null
+    (goal) => goal.completed_by !== null
   );
 
   const sections = [
@@ -408,9 +220,7 @@ export default function AllGoalsScreen() {
       >
         <Image
           source={require('../../assets/images/GrassHill.png')}
-          style={
-            styles.grassHillBackground
-          }
+          style={styles.grassHillBackground}
           resizeMode="stretch"
         />
       </View>
@@ -422,110 +232,75 @@ export default function AllGoalsScreen() {
         }}
       >
         {goals.length === 0 ? (
-          <View
-            style={styles.emptyContainer}
-          >
-            <Text
-              style={styles.emptyEmoji}
-            >
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyEmoji}>
               🎯
             </Text>
 
-            <Text
-              style={styles.emptyTitle}
-            >
+            <Text style={styles.emptyTitle}>
               No goals yet
             </Text>
 
-            <Text
-              style={styles.emptyText}
-            >
-              Create a goal with a streak
-              buddy to get started!
+            <Text style={styles.emptyText}>
+              Create a goal with a streak buddy to get started!
             </Text>
           </View>
         ) : (
           <SectionList
             sections={sections}
-            keyExtractor={(item) =>
-              item.id
-            }
-            contentContainerStyle={
-              styles.listContainer
-            }
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContainer}
             onRefresh={loadGoals}
             refreshing={loading}
-            showsVerticalScrollIndicator={
-              false
-            }
+            showsVerticalScrollIndicator={false}
             renderSectionHeader={({
-              section: {
-                title,
-                data,
-              },
+              section: { title, data },
             }) => {
               if (data.length === 0) {
                 return null;
               }
 
               return (
-                <Text
-                  style={
-                    styles.sectionHeader
-                  }
-                >
+                <Text style={styles.sectionHeader}>
                   {title}
                 </Text>
               );
             }}
             renderItem={({ item }) => {
               const isDone =
-                item.completed_by !==
-                null;
+                item.completed_by !== null;
 
-              const isGoalCreator =
-                item.created_by ===
-                currentUserId;
-
-              const isAssignedFriend =
-                item.assigned_to ===
-                currentUserId;
+              const isAssignedToMe =
+                item.assigned_to === currentUserId;
 
               return (
                 <View
                   style={[
                     styles.goalCard,
-                    isDone &&
-                      styles.completedCard,
+                    isDone && styles.completedCard,
                   ]}
                 >
-                  <View
-                    style={
-                      styles.goalInfo
-                    }
-                  >
-                    <Text
-                      style={
-                        styles.goalTitle
-                      }
-                    >
+                  {/* Goal information */}
+                  <View style={styles.goalInfo}>
+                    <Text style={styles.goalTitle}>
                       {item.title}
                     </Text>
 
-                    <Text
-                      style={
-                        styles.cardSubText
-                      }
-                    >
-                      Goal Checker:{' '}
-                      {item.friendName}
+                    <Text style={styles.cardSubText}>
+                      {item.is_verifiable
+                        ? 'Goal Checker: '
+                        : 'Assigned to: '}
+
+                      {item.is_verifiable
+                        ? isAssignedToMe
+                          ? item.friendName
+                          : 'You'
+                        : isAssignedToMe
+                          ? 'You'
+                          : item.friendName}
                     </Text>
 
-                    <Text
-                      style={
-                        styles.cardSubText
-                      }
-                    >
+                    <Text style={styles.cardSubText}>
                       Type:{' '}
                       {item.is_verifiable
                         ? 'Photo Verification'
@@ -533,112 +308,72 @@ export default function AllGoalsScreen() {
                     </Text>
                   </View>
 
-                  {/* COMPLETED */}
+                  {/* Completed goal */}
                   {isDone ? (
-                    <View
-                      style={
-                        styles.doneBtn
-                      }
-                    >
-                      <Text
-                        style={
-                          styles.actionBtnText
-                        }
-                      >
+                    <View style={styles.doneBtn}>
+                      <Text style={styles.actionBtnText}>
                         Done!
                       </Text>
                     </View>
+
+                  ) : item.is_verifiable ? (
+                    /* Photo submission and review are
+                       handled on the friendship page. */
+
+                    <TouchableOpacity
+                      style={styles.blueActionBtn}
+                      activeOpacity={0.8}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/friendship/[id]',
+                          params: {
+                            id: item.friendship_id,
+                          },
+                        })
+                      }
+                    >
+                      <Ionicons
+                        name="eye-outline"
+                        size={18}
+                        color="#FFFFFF"
+                      />
+
+                      <Text style={styles.actionBtnText}>
+                        View Goal
+                      </Text>
+                    </TouchableOpacity>
+
+                  ) : isAssignedToMe ? (
+                    /* Check-off goals assigned to me. */
+
+                    <TouchableOpacity
+                      style={styles.blueActionBtn}
+                      activeOpacity={0.8}
+                      disabled={completingGoal !== null}
+                      onPress={() =>
+                        void handleCompleteGoal(item.id)
+                      }
+                    >
+                      {completingGoal === item.id ? (
+                        <ActivityIndicator
+                          color="#FFF"
+                          size="small"
+                        />
+                      ) : (
+                        <Text style={styles.actionBtnText}>
+                          Complete
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+
                   ) : (
-                    <>
-                      {/* CREATOR */}
-                      {isGoalCreator ? (
-                        item.is_verifiable ? (
-                          <TouchableOpacity
-                            style={
-                              styles.blueActionBtn
-                            }
-                            activeOpacity={
-                              0.8
-                            }
-                            onPress={() =>
-                              handleVerifyGoal(
-                                item
-                              )
-                            }
-                            disabled={
-                              reviewingGoal
-                            }
-                          >
-                            <Ionicons
-                              name="eye-outline"
-                              size={18}
-                              color="#FFFFFF"
-                            />
+                    /* Check-off goal assigned to my buddy. */
 
-                            <Text
-                              style={
-                                styles.actionBtnText
-                              }
-                            >
-                              Verify
-                            </Text>
-                          </TouchableOpacity>
-                        ) : (
-                          <TouchableOpacity
-                            style={
-                              styles.blueActionBtn
-                            }
-                            activeOpacity={
-                              0.8
-                            }
-                            disabled={
-                              completingGoal ===
-                              item.id
-                            }
-                            onPress={() =>
-                              handleCompleteGoal(
-                                item.id
-                              )
-                            }
-                          >
-                            {completingGoal ===
-                            item.id ? (
-                              <ActivityIndicator
-                                color="#FFF"
-                                size="small"
-                              />
-                            ) : (
-                              <Text
-                                style={
-                                  styles.actionBtnText
-                                }
-                              >
-                                Verify Goal
-                              </Text>
-                            )}
-                          </TouchableOpacity>
-                        )
-                      ) : null}
-
-                      {/* ASSIGNED FRIEND */}
-                      {isAssignedFriend &&
-                      !isGoalCreator ? (
-                        <View
-                          style={
-                            styles.waitingBtn
-                          }
-                        >
-                          <Text
-                            style={
-                              styles.waitingText
-                            }
-                          >
-                            Waiting for
-                            verification
-                          </Text>
-                        </View>
-                      ) : null}
-                    </>
+                    <View style={styles.waitingBtn}>
+                      <Text style={styles.waitingText}>
+                        Waiting for {item.friendName}
+                      </Text>
+                    </View>
                   )}
                 </View>
               );
@@ -646,192 +381,16 @@ export default function AllGoalsScreen() {
           />
         )}
 
-        {/* =================================================
-            DEMO PROOF VERIFICATION MODAL
-            ================================================= */}
-        <Modal
-          visible={
-            reviewModalVisible
-          }
-          transparent
-          animationType="slide"
-          onRequestClose={
-            closeReviewModal
-          }
-        >
-          <View
-            style={
-              styles.modalOverlay
-            }
-          >
-            <View
-              style={
-                styles.reviewModal
-              }
-            >
-              {/* Header */}
-              <View
-                style={
-                  styles.reviewHeader
-                }
-              >
-                <View
-                  style={{
-                    flex: 1,
-                  }}
-                >
-                  <Text
-                    style={
-                      styles.reviewTitle
-                    }
-                  >
-                    Verify Goal
-                  </Text>
+        {/* Bottom navigation */}
+        <View style={styles.bottomNavContainer}>
 
-                  {selectedGoal && (
-                    <Text
-                      style={
-                        styles.reviewGoalTitle
-                      }
-                    >
-                      {selectedGoal.title}
-                    </Text>
-                  )}
-                </View>
-
-                <TouchableOpacity
-                  style={
-                    styles.closeModalBtn
-                  }
-                  onPress={
-                    closeReviewModal
-                  }
-                  disabled={
-                    reviewingGoal
-                  }
-                >
-                  <Ionicons
-                    name="close"
-                    size={26}
-                    color="#824A20"
-                  />
-                </TouchableOpacity>
-              </View>
-
-              {/* Fixed demo image */}
-              <View
-                style={
-                  styles.proofImageContainer
-                }
-              >
-                <Image
-                  source={
-                    DEMO_PROOF_IMAGE
-                  }
-                  style={
-                    styles.proofImage
-                  }
-                  resizeMode="cover"
-                />
-              </View>
-
-              {/* Instruction */}
-              <Text
-                style={
-                  styles.proofInstruction
-                }
-              >
-                Does this photo prove that
-                the goal was completed?
-              </Text>
-
-              {/* Buttons */}
-              <View
-                style={
-                  styles.reviewButtons
-                }
-              >
-                <TouchableOpacity
-                  style={
-                    styles.rejectBtn
-                  }
-                  disabled={
-                    reviewingGoal
-                  }
-                  onPress={
-                    handleRejectGoal
-                  }
-                >
-                  <Ionicons
-                    name="close-circle-outline"
-                    size={22}
-                    color="#824A20"
-                  />
-
-                  <Text
-                    style={
-                      styles.rejectBtnText
-                    }
-                  >
-                    Reject
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={
-                    styles.approveBtn
-                  }
-                  disabled={
-                    reviewingGoal
-                  }
-                  onPress={
-                    handleApproveGoal
-                  }
-                >
-                  {reviewingGoal ? (
-                    <ActivityIndicator
-                      color="#FFFFFF"
-                    />
-                  ) : (
-                    <>
-                      <Ionicons
-                        name="checkmark-circle-outline"
-                        size={22}
-                        color="#FFFFFF"
-                      />
-
-                      <Text
-                        style={
-                          styles.approveBtnText
-                        }
-                      >
-                        Approve
-                      </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* =================================================
-            BOTTOM NAVIGATION
-            ================================================= */}
-        <View
-          style={
-            styles.bottomNavContainer
-          }
-        >
           <TouchableOpacity
             style={[
               styles.navCircleButton,
               styles.sideNavButton,
             ]}
             onPress={() =>
-              router.push(
-                '/(tabs)' as any
-              )
+              router.push('/(tabs)' as any)
             }
             activeOpacity={0.85}
           >
@@ -862,9 +421,7 @@ export default function AllGoalsScreen() {
               styles.sideNavButton,
             ]}
             onPress={() =>
-              router.push(
-                '/(tabs)/camera' as any
-              )
+              router.push('/(tabs)/camera' as any)
             }
             activeOpacity={0.85}
           >
@@ -874,11 +431,16 @@ export default function AllGoalsScreen() {
               color="#FFFFFF"
             />
           </TouchableOpacity>
+
         </View>
       </SafeAreaView>
     </View>
   );
 }
+
+// =================================================
+// STYLES
+// =================================================
 
 const styles = StyleSheet.create({
   container: {
@@ -1009,128 +571,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  /* =================================================
-     DEMO VERIFICATION MODAL
-     ================================================= */
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    justifyContent: 'flex-end',
-  },
-
-  reviewModal: {
-    backgroundColor: '#FEF9F0',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 35,
-    maxHeight: '90%',
-    borderWidth: 4,
-    borderBottomWidth: 0,
-    borderColor: '#C7967D',
-  },
-
-  reviewHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-
-  reviewTitle: {
-    fontFamily: 'Itim',
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#824A20',
-  },
-
-  reviewGoalTitle: {
-    fontFamily: 'Itim',
-    fontSize: 15,
-    color: '#824A20',
-    marginTop: 2,
-  },
-
-  closeModalBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#F3E5D8',
-  },
-
-  proofImageContainer: {
-    width: '100%',
-    height: 360,
-    backgroundColor: '#E8E1D9',
-    borderRadius: 20,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#D8BDAA',
-  },
-
-  proofImage: {
-    width: '100%',
-    height: '100%',
-  },
-
-  proofInstruction: {
-    fontFamily: 'Itim',
-    fontSize: 16,
-    color: '#824A20',
-    textAlign: 'center',
-    marginTop: 15,
-    marginBottom: 15,
-  },
-
-  reviewButtons: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-
-  rejectBtn: {
-    flex: 1,
-    backgroundColor: '#F3E5D8',
-    borderRadius: 24,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 2,
-    borderColor: '#C7967D',
-  },
-
-  rejectBtnText: {
-    fontFamily: 'Itim',
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#824A20',
-  },
-
-  approveBtn: {
-    flex: 1,
-    backgroundColor: '#729AB5',
-    borderRadius: 24,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-  },
-
-  approveBtnText: {
-    fontFamily: 'Itim',
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-
-  /* =================================================
-     BOTTOM NAVIGATION
-     ================================================= */
+  // Bottom navigation
 
   bottomNavContainer: {
     position: 'absolute',
@@ -1179,9 +620,7 @@ const styles = StyleSheet.create({
     ],
   },
 
-  /* =================================================
-     LOADING
-     ================================================= */
+  // Loading state
 
   loadingContainer: {
     flex: 1,
@@ -1196,9 +635,7 @@ const styles = StyleSheet.create({
     color: '#824A20',
   },
 
-  /* =================================================
-     EMPTY STATE
-     ================================================= */
+  // Empty state
 
   emptyContainer: {
     flex: 1,

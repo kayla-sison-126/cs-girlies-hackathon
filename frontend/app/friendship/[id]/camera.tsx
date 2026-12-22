@@ -139,6 +139,7 @@ export default function FriendCameraScreen() {
         `)
         .eq('id', goalId)
         .eq('assigned_to', user.id)
+        .eq('is_verifiable', true)
         .is('completed_at', null);
 
       console.log(

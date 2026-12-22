@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { submitGoalProof } from '../../lib/proofs';
+
 import {
   StyleSheet,
   Text,
@@ -94,15 +96,29 @@ export default function GlobalCameraScreen() {
           friendships (
             user_a_id,
             user_b_id
+          ),
+          goal_proofs (
+            status
           )
-        `);
+        `)
+        .eq('assigned_to', user.id)
+        .eq('is_verifiable', true)
+        .is('completed_at', null);
 
       if (error) {
         throw error;
       }
 
-      const formattedGoals = (data || []).map((goal: any) => {
-        const friendship = goal.friendships;
+      const formattedGoals = (data || [])
+        .filter((goal) => {
+          return !(goal.goal_proofs || []).some(
+            (proof) => proof.status === 'pending'
+          );
+        })
+        .map((goal: any) => {
+        const friendship = Array.isArray(goal.friendships)
+  ? goal.friendships[0]
+  : goal.friendships;
 
         const friendId =
           friendship.user_a_id === user.id
@@ -179,92 +195,58 @@ export default function GlobalCameraScreen() {
     }
   };
 
-  const handleSubmitProof = async () => {
-    if (!selectedGoalId) {
-      Alert.alert(
-        'Select a goal',
-        'Please select a goal for this photo.'
-      );
-      setIsPickerOpen(true);
-      return;
-    }
+  
+const handleSubmitProof = async () => {
+  if (uploading) return;
 
-    if (!capturedPhoto) {
-      Alert.alert('No photo', 'Please take a photo first.');
-      return;
-    }
+  if (!selectedGoalId) {
+    Alert.alert(
+      'Select a goal',
+      'Please select a goal for this photo.'
+    );
 
+    setIsPickerOpen(true);
+    return;
+  }
+
+  if (!capturedPhoto) {
+    Alert.alert(
+      'No photo',
+      'Please take a photo first.'
+    );
+
+    return;
+  }
+
+  try {
     setUploading(true);
 
-    try {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
+    await submitGoalProof(
+      selectedGoalId,
+      capturedPhoto
+    );
 
-      if (userError) {
-        throw userError;
-      }
+    Alert.alert(
+      'Proof Submitted!',
+      'Your friend can now review your photo.'
+    );
 
-      if (!user) {
-        throw new Error('You must be logged in to submit proof.');
-      }
+    setCapturedPhoto(null);
 
-      const response = await fetch(capturedPhoto);
-      const arrayBuffer = await response.arrayBuffer();
+    router.replace('/(tabs)');
 
-      const filePath = `${user.id}/${selectedGoalId}/${Date.now()}.jpg`;
+  } catch (error) {
+    Alert.alert(
+      'Submission Failed',
+      error instanceof Error
+        ? error.message
+        : 'Could not submit your photo.'
+    );
+  } finally {
+    setUploading(false);
+  }
+};
 
-      const { error: uploadError } = await supabase.storage
-        .from('goal-proofs')
-        .upload(filePath, arrayBuffer, {
-          contentType: 'image/jpeg',
-          upsert: false,
-        });
-
-      if (uploadError) {
-        throw uploadError;
-      }
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage
-        .from('goal-proofs')
-        .getPublicUrl(filePath);
-
-      const { error: proofError } = await supabase
-        .from('goal_proofs')
-        .insert({
-          goal_id: selectedGoalId,
-          submitted_by: user.id,
-          image_url: publicUrl,
-          status: 'pending',
-        });
-
-      if (proofError) {
-        throw proofError;
-      }
-
-      Alert.alert(
-        'Proof Submitted!',
-        'Your friend can now review your goal proof.'
-      );
-
-      setCapturedPhoto(null);
-
-      router.replace('/(tabs)');
-    } catch (error: any) {
-      console.error('Proof submission error:', error);
-
-      Alert.alert(
-        'Submission Failed',
-        error?.message ||
-          'Something went wrong while submitting your proof.'
-      );
-    } finally {
-      setUploading(false);
-    }
-  };
 
   return (
     <View style={styles.container}>

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 
 import WeeklyInsights from '../../../components/WeeklyInsights';
+import { completeGoal } from '../../../lib/goals';
 
 import {
   View,
@@ -195,7 +196,7 @@ const canSubmit =
   String(assignedTo) === String(user.id);
 
 const canReview =
-  String(createdBy) === String(user.id) &&
+  assignedTo !== null &&
   String(assignedTo) !== String(user.id);
 
               return {
@@ -276,13 +277,12 @@ const canReview =
      * Never allow a user to review their own proof.
      */
     if (
-      goal.submittedBy &&
-      String(goal.submittedBy) ===
-        String(goal.createdBy)
-    ) {
+  goal.submittedBy &&
+  String(goal.submittedBy) !== String(goal.assignedTo)
+) {
       Alert.alert(
         "Not allowed",
-        "You cannot review your own proof."
+        'The proof was not submitted by the assigned user.'
       );
 
       return;
@@ -304,6 +304,28 @@ const canReview =
     setIsReviewModalVisible(true);
   };
 
+
+  const handleCheckOff = async (goalId: string) => {
+  try {
+    await completeGoal(goalId);
+
+    Alert.alert(
+      'Goal Completed!',
+      'You earned 10 points.'
+    );
+
+    await loadFriendship();
+
+  } catch (error) {
+    Alert.alert(
+      'Could not complete goal',
+      error instanceof Error
+        ? error.message
+        : 'Please try again.'
+    );
+  }
+};
+
   const handleApprove = async () => {
     if (
       !selectedGoalForReview?.proofId
@@ -323,22 +345,16 @@ const canReview =
     }
 
     if (
-      selectedGoalForReview.submittedBy &&
-      selectedGoalForReview.createdBy &&
-      String(
-        selectedGoalForReview.submittedBy
-      ) ===
-        String(
-          selectedGoalForReview.createdBy
-        )
-    ) {
-      Alert.alert(
-        "Not allowed",
-        "You cannot approve your own proof."
-      );
+  selectedGoalForReview.submittedBy !==
+  selectedGoalForReview.assignedTo
+) {
+  Alert.alert(
+    'Invalid proof',
+    'The proof was not submitted by the assigned user.'
+  );
 
-      return;
-    }
+  return;
+}
 
     try {
       await approveGoalProof(
@@ -392,22 +408,16 @@ const canReview =
     }
 
     if (
-      selectedGoalForReview.submittedBy &&
-      selectedGoalForReview.createdBy &&
-      String(
-        selectedGoalForReview.submittedBy
-      ) ===
-        String(
-          selectedGoalForReview.createdBy
-        )
-    ) {
-      Alert.alert(
-        "Not allowed",
-        "You cannot decline your own proof."
-      );
+  selectedGoalForReview.submittedBy !==
+  selectedGoalForReview.assignedTo
+) {
+  Alert.alert(
+    'Invalid proof',
+    'The proof was not submitted by the assigned user.'
+  );
 
-      return;
-    }
+  return;
+}
 
     try {
       await declineGoalProof(
@@ -795,44 +805,37 @@ const myGoals = goals.filter(
                   </View>
 
                   {item.completed ? (
-                    <View
-                      style={
-                        styles.actionBtnGray
-                      }
-                    >
-                      <Text
-                        style={
-                          styles.actionBtnText
-                        }
-                      >
+                    <View style={styles.actionBtnGray}>
+                      <Text style={styles.actionBtnText}>
                         Completed
                       </Text>
                     </View>
                   ) : item.isVerifiable &&
-                    item.proofStatus ===
-                      "pending" &&
+                    item.proofStatus === "pending" &&
                     item.proofId &&
                     item.canReview &&
-                    item.submittedBy !==
-                      item.createdBy ? (
+                    item.submittedBy === item.assignedTo ? (
                     <TouchableOpacity
-                      style={
-                        styles.actionBtnBlue
-                      }
-                      onPress={() =>
-                        handleOpenReviewModal(
-                          item
-                        )
-                      }
+                      style={styles.actionBtnBlue}
+                      onPress={() => handleOpenReviewModal(item)}
                     >
-                      <Text
-                        style={
-                          styles.actionBtnText
-                        }
-                      >
+                      <Text style={styles.actionBtnText}>
                         Check Photo
                       </Text>
                     </TouchableOpacity>
+                  ) : item.isVerifiable && item.canReview ? (
+                    <View style={styles.actionBtnGray}>
+                      <Text
+                        style={[
+                          styles.actionBtnText,
+                          { textAlign: "center" },
+                        ]}
+                      >
+                        {item.proofStatus === "declined"
+                          ? "Waiting for\nresubmission"
+                          : "Waiting for\nsubmission"}
+                      </Text>
+                    </View>
                   ) : null}
                 </View>
               ),
@@ -919,36 +922,45 @@ const myGoals = goals.filter(
                   </View>
 
                   {item.completed ? (
-                    <View
-                      style={
-                        styles.actionBtnGray
-                      }
-                    >
-                      <Text
-                        style={
-                          styles.actionBtnText
-                        }
-                      >
+                    <View style={styles.actionBtnGray}>
+                      <Text style={styles.actionBtnText}>
                         Done!
                       </Text>
                     </View>
                   ) : item.isVerifiable &&
-                    item.canSubmit ? (
+                    item.canSubmit &&
+                    item.proofStatus === "pending" ? (
+                    <View style={styles.actionBtnGray}>
+                      <Ionicons
+                        name="time-outline"
+                        size={18}
+                        color="#FFFFFF"
+                      />
+
+                      <Text
+                        style={[
+                          styles.actionBtnText,
+                          { textAlign: "center" },
+                        ]}
+                      >
+                        Pending{"\n"}Approval
+                      </Text>
+                    </View>
+                  ) : item.isVerifiable &&
+                    item.canSubmit &&
+                    (
+                      item.proofStatus === null ||
+                      item.proofStatus === "declined"
+                    ) ? (
                     <TouchableOpacity
-                      style={
-                        styles.actionBtnBlue
-                      }
+                      style={styles.actionBtnBlue}
                       onPress={() =>
                         router.push({
-                          pathname:
-                            "/friendship/[id]/camera",
+                          pathname: "/friendship/[id]/camera",
                           params: {
-                            id:
-                              id as string,
-                            goalId:
-                              item.id,
-                            goalTitle:
-                              item.title,
+                            id: id as string,
+                            goalId: item.id,
+                            goalTitle: item.title,
                           },
                         })
                       }
@@ -957,18 +969,29 @@ const myGoals = goals.filter(
                         name="camera-outline"
                         size={18}
                         color="#FFFFFF"
-                        style={{
-                          marginRight: 4,
-                        }}
+                        style={{ marginRight: 4 }}
                       />
 
-                      <Text
-                        style={
-                          styles.actionBtnText
-                        }
-                      >
-                        Take Proof
-                      </Text>
+                      <View>
+                        {item.proofStatus === "declined" && (
+                          <Text
+                            style={{
+                              fontFamily: "Itim",
+                              fontSize: 12,
+                              color: "#FFFFFF",
+                              textAlign: "center",
+                            }}
+                          >
+                            Photo rejected
+                          </Text>
+                        )}
+
+                        <Text style={styles.actionBtnText}>
+                          {item.proofStatus === "declined"
+                            ? "Resubmit Photo"
+                            : "Take Proof"}
+                        </Text>
+                      </View>
                     </TouchableOpacity>
                   ) : null}
                 </View>

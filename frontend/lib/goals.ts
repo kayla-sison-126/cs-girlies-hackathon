@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { completeGoalWithRewards } from './rewards';
+import { approveGoalProof } from './proofs';
 
 export async function createGoal(
   friendshipId: string,
@@ -56,47 +57,6 @@ export async function getGoals(friendshipId: string) {
 }
 
 export async function completeGoal(goalId: string) {
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
-    throw new Error('You must be logged in.');
-  }
-
-  const { data: goal, error: goalError } = await supabase
-    .from('goals')
-    .select(`
-      id,
-      created_by,
-      assigned_to,
-      is_verifiable,
-      completed_at
-    `)
-    .eq('id', goalId)
-    .single();
-
-  if (goalError) {
-    throw goalError;
-  }
-
-  if (goal.created_by !== user.id) {
-    throw new Error(
-      'Only the goal creator can verify this goal.'
-    );
-  }
-
-  if (goal.completed_at) {
-    return goal;
-  }
-
-  if (goal.is_verifiable) {
-    throw new Error(
-      'This goal requires photo proof.'
-    );
-  }
-
   return completeGoalWithRewards(goalId);
 }
 
@@ -136,86 +96,21 @@ export async function verifyGoalProof(
   goalId: string,
   proofId: string
 ) {
-  const {
-    data: { user },
-    error: userError,
-  } = await supabase.auth.getUser();
-
-  if (userError || !user) {
-    throw new Error('You must be logged in.');
-  }
-
-  // Make sure this user actually created the goal.
-  const { data: goal, error: goalError } = await supabase
-    .from('goals')
-    .select(`
-      id,
-      created_by,
-      assigned_to,
-      is_verifiable,
-      completed_at
-    `)
-    .eq('id', goalId)
-    .single();
-
-  if (goalError) {
-    throw goalError;
-  }
-
-  if (goal.created_by !== user.id) {
-    throw new Error(
-      'Only the goal creator can verify this goal.'
-    );
-  }
-
-  if (!goal.is_verifiable) {
-    throw new Error(
-      'This goal does not require photo verification.'
-    );
-  }
-
-  if (goal.completed_at) {
-    return goal;
-  }
-
-  // Make sure this proof belongs to this goal.
-  const { data: proof, error: proofError } = await supabase
+  const { data: proof, error } = await supabase
     .from('goal_proofs')
-    .select(`
-      id,
-      goal_id,
-      submitted_by,
-      status
-    `)
+    .select('id, goal_id')
     .eq('id', proofId)
     .eq('goal_id', goalId)
     .single();
 
-  if (proofError) {
-    throw proofError;
+  if (error || !proof) {
+    throw new Error(
+      'This proof does not belong to the selected goal.'
+    );
   }
 
-  if (proof.status === 'approved') {
-    return goal;
-  }
-
-  // Approve the proof.
-  const { error: updateProofError } = await supabase
-    .from('goal_proofs')
-    .update({
-      status: 'approved',
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq('id', proofId);
-
-  if (updateProofError) {
-    throw updateProofError;
-  }
-
-  // Complete the goal and give the normal rewards.
-  return completeGoalWithRewards(goalId);
+  return approveGoalProof(proofId);
 }
-
 export async function getAllUserGoals() {
   const {
     data: { user },
