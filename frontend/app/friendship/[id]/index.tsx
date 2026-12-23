@@ -927,6 +927,23 @@ const myGoals = goals.filter(
                         Done!
                       </Text>
                     </View>
+                  ) : !item.isVerifiable && item.canSubmit ? (
+                    <TouchableOpacity
+                      style={styles.actionBtnBlue}
+                      activeOpacity={0.8}
+                      onPress={() => void handleCheckOff(item.id)}
+                    >
+                      <Ionicons
+                        name="checkmark-circle-outline"
+                        size={18}
+                        color="#FFFFFF"
+                        style={{ marginRight: 4 }}
+                      />
+
+                      <Text style={styles.actionBtnText}>
+                        Complete
+                      </Text>
+                    </TouchableOpacity>
                   ) : item.isVerifiable &&
                     item.canSubmit &&
                     item.proofStatus === "pending" ? (
