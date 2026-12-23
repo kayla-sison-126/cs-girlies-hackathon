@@ -1,137 +1,218 @@
-**# Goat Together!**
 
-**## CS Girlies Annual Hackathon 2026: Technology for Wellness**
+# Goat Together! 🐐
 
-**Track:** Wellness (Intermediate)
+A gamified, AI-powered accountability application that helps friends build healthier habits, accomplish shared goals, and care for a virtual pet together.
 
-**Bonus Track Submission:** Best Use of AI
+Originally developed during the CS Girlies Annual Hackathon 2026, Goat Together! was subsequently extended with AI-powered goal planning, secure backend transactions, and cross-platform improvements.
 
-**Team:** Kayla Sison & Parineet Sond
+## Features
 
-**## About the Project**
+### Social Accountability
+- Connect with friends using unique pairing codes.
+- Create individual and shared goals.
+- Complete goals through self-check-off or peer-reviewed photo submissions.
+- Approve, decline, and resubmit photo proofs.
+- Earn coins and maintain daily streaks.
+- Purchase accessories and customize a shared virtual goat.
 
-When you want to study for a tough exam, sitting in a quiet library next to a friend makes you stay focused, even if you don't say a word to each other. Their mere presence holds you accountable.
+### AI-Powered Productivity
+- **AI Goal Planner:** Uses Google Gemini to break larger ambitions into smaller, actionable goals.
+- **Adaptive Goal Planning:** Incorporates progress metrics and time constraints to personalize goal suggestions.
+- **Weekly Insights:** Combines PostgreSQL-generated progress statistics with AI-generated recaps and actionable feedback.
+- **Batch Goal Creation:** Allows users to review and save multiple AI-generated suggestions.
 
-We also looked at how obsessed people are with maintaining Snapchat streaks or TikTok trends and wondered: What if we directed that daily engagement toward building healthy habits with a friend?
+### Backend Engineering & Security
+- Supabase authentication and PostgreSQL Row Level Security.
+- Server-side authorization for goal completion and photo verification.
+- Private photo storage with signed URLs and restricted access policies.
+- Atomic reward distribution and duplicate completion protection.
+- Transactional shop purchases with PostgreSQL row-level locking.
+- Server-side inventory ownership and balance validation.
+- Persistent AI rate limiting with advisory locks and rolling usage limits.
+- Version-controlled database migrations for reproducible local development.
 
-Goat Together! is a gamified, dual-accountability mobile app. Instead of just self-reporting or checking a box, you and an accountability partner can set daily wellness goals with each other. To check off a goal, you take a photo proof that your friend has to review and approve. As you keep your streak going, you earn coins to care for and customize your shared virtual pet goat.
+## Technology Stack
 
-**## How We Hit the Judging Criteria**
+| Layer | Technologies |
+|---|---|
+| Frontend | React Native, Expo SDK 58, TypeScript, Expo Router |
+| Backend | Supabase, Edge Functions, Deno |
+| Database | PostgreSQL, SQL, PL/pgSQL |
+| Authentication | Supabase Auth |
+| Storage | Supabase Storage, Signed URLs |
+| Artificial Intelligence | Google Gemini API |
+| Design | Figma, Custom Illustrations, React Native SVG |
+| Development | Git, GitHub, Docker, Supabase CLI |
 
-**### 1. Wellness Impact**
+## Architecture
 
-* Social Accountability: Habit tracking often fails because doing it alone gets boring, and it’s easy to become unmotivated. Pairing up with a real friend drastically increases follow-through on physical, mental, and social wellness goals.
-* Low-Stress Gamification: Instead of punishing missed days with high-stress mechanics, Goat Together! focuses on positive reinforcement through pet care and reward coins.
+```mermaid
+flowchart TD
+    A[Expo Web and Mobile App] --> B[Supabase Auth]
+    A --> C[PostgreSQL RPCs]
+    A --> D[Private Photo Storage]
+    A --> E[Edge Functions]
 
-**### 2. Creativity & Innovation**
-
-* Photo Proof Verification: Most habit apps rely on self-checking. We built a dual-verification flow where your partner actually reviews your proof photo before a goal is marked complete.
-* Shared Pet Progression: Your daily streaks directly feed into the health and cosmetic customization of your shared pet, turning daily self-care into a team effort.
-
-**### 3. Technical Craft & Execution**
-
-* Full-Stack Architecture: Connected a dynamic Expo/React Native app to a Supabase backend to handle real-time database state, user authentication, pet stats, and proof photo uploads.
-* Production-Ready Visual Polish: Built custom vector SVG curve components (react-native-svg) and dynamic UI cards so the design runs smoothly across screen sizes without layout shifts.
-
-**### 4. Design & User Experience**
-
-* Welcoming & Cozy Aesthetic: Hand-crafted vector graphics, a soft pastel palette (#D2E7F5, #A1C99B), custom typography (Itim), and warm UI elements designed from scratch to feel inviting rather than clinical.
-* Intuitive Navigation: Simple hierarchy separating your daily pet view, pending approvals for your friend, and your own goal list.
-
-**### 5. Community & Accessibility**
-
-* Lowering the Barrier to Habits: Wellness routines can feel daunting. By turning daily habits into low-stakes micro-interactions with a friend, building healthy routines feels natural and social.
-
-**## Tech Stack**
-
-* Frontend: React Native, Expo (Router), TypeScript, react-native-svg
-* Backend & Database: Supabase (Auth, Postgres DB, Storage)
-* Design & Assets: Figma, Custom Illustration Assets
-
-**## About the Team**
-
-We (Parineet and Kayla) are both involved with Women in Computer Science (WiCS) at UIC, and we actually met through the WiCS Mentorship Program, where Kayla served as Parineet's mentor.
-
-A year later, we teamed up for this hackathon: Kayla led the Frontend, UI/UX, and Graphic Design, while Parineet took charge of Backend Development and Database Management. Goat Together! is a direct product of our mentorship journey.
-
-**## How to Run Locally**
-
-**### Prerequisites**
-
-Node.js (v18 or newer recommended)
-
-Expo Go app on your iOS/Android phone, or an iOS Simulator / Android Emulator
-
-**### Installation & Setup**
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/your-username/goat-together.git
-cd goat-together
+    C --> F[(PostgreSQL)]
+    E --> G[Persistent Rate Limiter]
+    G --> F
+    E --> H[Google Gemini API]
+    F --> E
 ```
 
-2. Install dependencies:
+Sensitive operations such as reward distribution, purchases, and access authorization are enforced on the backend rather than relying solely on frontend validation.
 
-```bash
-npm install
+AI requests are authenticated, rate-limited, and processed through Supabase Edge Functions. API credentials are stored server-side.
+
+## AI Request Limits
+
+| Feature | Cooldown | Hourly Limit |
+|---|---:|---:|
+| Goal Planner | 10 seconds | 5 requests |
+| Weekly Insights | 15 seconds | 3 requests |
+
+- Combined daily limit: 20 requests per user.
+- Application-wide daily limit: 60 requests.
+
+These configurable application-level limits help control API consumption.
+
+## Repository Structure
+
+```text
+cs-girlies-hackathon/
+├── frontend/
+│   ├── app/                 # Expo Router screens
+│   ├── components/          # Reusable UI and AI components
+│   ├── lib/                 # Backend integration and application logic
+│   └── assets/              # Custom artwork and fonts
+├── supabase/
+│   ├── functions/
+│   │   ├── generate-goals/
+│   │   ├── weekly-insights/
+│   │   └── _shared/
+│   ├── migrations/          # Version-controlled database changes
+│   └── seed.sql
+├── docs/
+│   └── hackathon-submission.md
+└── README.md
 ```
 
-3. Install required Expo packages:
+## Getting Started
+
+### Prerequisites
+
+- Node.js and npm
+- Docker Desktop
+- Supabase CLI
+- Expo Go or a compatible mobile development environment
+- Google Gemini API key for AI features
+
+### 1. Clone the repository
 
 ```bash
-npx expo install react-native-svg
+git clone https://github.com/kayla-sison-126/cs-girlies-hackathon.git
+cd cs-girlies-hackathon
+git switch development
 ```
 
-4. Start the development server:
+### 2. Start the local backend
 
 ```bash
+supabase start
+supabase migration up
+supabase status
+```
+
+### 3. Configure frontend environment variables
+
+Create `frontend/.env.local`:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_ANON_KEY=your-local-publishable-key
+```
+
+When testing on a physical phone, replace localhost with your computer's local network IP address.
+
+### 4. Configure AI environment variables
+
+Create `supabase/functions/.env.local`:
+
+```env
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-3.1-flash-lite
+```
+
+Never commit environment files containing credentials.
+
+### 5. Start Edge Functions
+
+```bash
+supabase functions serve --env-file supabase/functions/.env.local
+```
+
+### 6. Start the frontend
+
+In another terminal:
+
+```bash
+cd frontend
+npm ci
 npx expo start
 ```
 
-5. Run on a device:
+Scan the QR code to run on a compatible mobile device or press `w` to open the web application.
 
-Scan the QR code in your terminal using the Expo Go app (Android) or the native Camera app (iOS).
+### TypeScript Validation
 
-Press i to launch in the iOS Simulator or a to launch the Android Emulator.
+```bash
+cd frontend
+npx tsc --noEmit
+```
 
-Note: Make sure your .env file contains your Supabase URL and anon key if running against a local or development backend instance.
+## Project Evolution
 
-**## AI Usage Report (Best Use of AI Track)**
+### Original Hackathon Project — 2026
 
-For this project, we leveraged AI by using it as an educational tool and workflow amplifier. AI helped us greatly to learn unfamiliar technologies and empower us to make a greater product before the deadline.
+Built collaboratively by Kayla Sison and Parineet Sond during the CS Girlies Annual Hackathon under the Technology for Wellness theme.
 
-**### 1. Learning Expo & React Native Syntax**
+The original submission focused on social accountability, gamification, peer-reviewed goals, and shared pet progression.
 
-Tools / Models Used: GitHub Copilot (Free Tier - GPT-4o base), Gemini Free Tier, Figma API + GitHub Copilot.
+[View the original hackathon submission and AI usage report](docs/hackathon-submission.md).
 
-**Prompting Strategy & Techniques:**
+### Post-Hackathon Engineering Upgrade — December 2026
 
-For this project, we adapted Matt Pocock’s AI skills (/teach, /grill-with-docs, and /implement) to quickly understand technologies that are new to us, such as Expo/React Native. This was a game-changer for the hackathon experience: we were able to leverage new, unfamiliar tech in our project without having to spend too much time researching and reading documentation. The /teach tool was especially powerful: we could gamify our learning by having AI format the material in a set of lessons to complete, with quizzes at the end to check our knowledge. Overall it was a great way to develop AND learn, all while bearing the extra pressure of a hackathon deadline.
+Led by Parineet Sond, the subsequent development phase focused on extending the existing application through:
 
-Example Prompt: "/teach - Explain to me how Expo Router handles dynamic parameters in app/friendship/[id]/index.tsx. Give me a succinct lesson plan that explains how to use this tool in our project."
+- AI integration and adaptive goal planning.
+- Database migrations and reproducible development environments.
+- Secure API design and backend authorization.
+- Transactional integrity and concurrency control.
+- Private photo storage and API rate limiting.
+- Expo SDK modernization and cross-platform compatibility.
+- Functional testing, debugging, and application maintenance.
 
-**### 2. Figma-to-Code Context Bridge**
+The original hackathon version is preserved under the `pre-ai-upgrade` Git tag.
 
-* Tools / Models Used: GitHub Copilot connected via Figma API.
-* Workflow: Kayla connected Figma frame tokens to Copilot so it could assist in translating component layout constraints and color palettes directly into the style sheets in React Native.
-* Prompting Strategy: Provided Figma designs and asked AI to kickstart UI development based on the design.
-* Key Prompt Example: "Here is a screen in Figma that I designed: <link to screen>. Please modify the styles in my current document to better match the Figma design."
+## Contributors
 
-**### 3. Backend Schema & Query Learning**
+### Kayla Sison
+Original hackathon frontend development, UI/UX design, Figma designs, and custom illustrations.
 
-* Tools / Models Used: Gemini Free Tier, GitHub Copilot
-* Workflow: One thing we worked on was letting a friend submit photo proof for a goal, while the person who created the goal could approve or reject it.
-* Prompting Strategy: Parineet gave AI our actual tables and RLS policies and asked it to explain what each user should be allowed to do. This helped us figure out why certain actions were being blocked and what we needed to change. We would then test the changes in Supabase ourselves.
-* Key Prompt Example: "here are my goals and goal_proofs tables and current RLS policies. i want the person assigned to the goal to be able to submit a photo, but only the person who created the goal should be able to approve/reject it. can you look at my policies and tell me what is blocking this or what i need to change?"
+### Parineet Sond
+Original hackathon backend development and database management, followed by post-hackathon AI integration, full-stack enhancements, backend security, and application modernization.
 
-**## Future Features**
+We met through the Women in Computer Science (WiCS) Mentorship Program at the University of Illinois Chicago, where Kayla mentored Parineet before we teamed up to build Goat Together!
 
-* Group goals: let more than two friends work toward the same goal
-* Reminders and notifications: remind friends when they have a goal to finish
-* Pet levels: have your pet grow or evolve as you make more progress
-* Calendar view: see completed and upcoming goals on a calendar
-* Shop expansion: more items and ways to customize your pet/world
-* AI goal suggestions: help users break bigger goals into smaller ones
-* Public/private goals: choose which goals friends can see
-* Cross-platform support: eventually make it available on web and other platforms
+## Project Status
+
+The upgraded application has been developed and functionally tested in a local Supabase environment on web and iOS. It is a portfolio-stage application and is not currently a production deployment of the upgraded backend.
+
+## Future Improvements
+
+- Group accountability goals
+- Push notifications and reminders
+- Calendar-based goal tracking
+- Expanded pet customization and progression
+- Automated integration and security testing
+- Production deployment
