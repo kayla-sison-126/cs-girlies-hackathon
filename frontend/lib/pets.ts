@@ -1,29 +1,7 @@
 import { supabase } from './supabase';
 
-export async function createPet(
-  friendshipId: string,
-  name: string
-) {
-  const { data, error } = await supabase
-    .from('pets')
-    .insert({
-      friendship_id: friendshipId,
-      name: name.trim() || 'Buddy',
-      equipped_item: null,
-    })
-    .select()
-    .single();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
-
-export async function getPet(
-  friendshipId: string
-) {
+// Retrieve the friendship's shared pet.
+export async function getPet(friendshipId: string) {
   const { data, error } = await supabase
     .from('pets')
     .select('*')
@@ -37,40 +15,48 @@ export async function getPet(
   return data;
 }
 
+// Securely equip an owned item.
 export async function equipPetItem(
   friendshipId: string,
   itemName: string
 ) {
-  const { data, error } = await supabase
-    .from('pets')
-    .update({
-      equipped_item: itemName,
-    })
-    .eq('friendship_id', friendshipId)
-    .select()
-    .single();
+  if (!friendshipId || !itemName) {
+    throw new Error('Friendship or item is missing.');
+  }
+
+  const { data, error } = await supabase.rpc(
+    'set_pet_item',
+    {
+      friendship_id_input: friendshipId,
+      item_name_input: itemName,
+    }
+  );
 
   if (error) {
-    throw error;
+    throw new Error(error.message);
   }
 
   return data;
 }
 
+// Securely unequip the current item.
 export async function unequipPetItem(
   friendshipId: string
 ) {
-  const { data, error } = await supabase
-    .from('pets')
-    .update({
-      equipped_item: null,
-    })
-    .eq('friendship_id', friendshipId)
-    .select()
-    .single();
+  if (!friendshipId) {
+    throw new Error('Friendship ID is missing.');
+  }
+
+  const { data, error } = await supabase.rpc(
+    'set_pet_item',
+    {
+      friendship_id_input: friendshipId,
+      item_name_input: null,
+    }
+  );
 
   if (error) {
-    throw error;
+    throw new Error(error.message);
   }
 
   return data;
