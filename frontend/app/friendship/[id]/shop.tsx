@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { goBackSafely } from '../../../lib/navigation';
 import PetDisplay, {
   petItemImages,
 } from '../../../components/PetDisplay';
@@ -416,7 +417,7 @@ export default function FriendshipShop() {
 
           <View style={styles.headerRow}>
             <TouchableOpacity
-              onPress={() => router.back()}
+              onPress={() => goBackSafely(id)}
               style={styles.backBtn}
             >
               <Ionicons

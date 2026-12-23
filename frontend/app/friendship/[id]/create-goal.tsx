@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { goBackSafely } from '../../../lib/navigation';
 import {
   View,
   Text,
@@ -98,7 +99,7 @@ export default function CreateGoalScreen() {
         `${goals.length} new goals have been added.`
       );
 
-      router.back();
+      goBackSafely(id);
     } finally {
       setSaving(false);
     }
@@ -128,7 +129,7 @@ export default function CreateGoalScreen() {
       await createGoal(id, title.trim(), "", selectedUserId, isVerifiable);
 
       Alert.alert('Goal Created!', 'Your new goal has been added.');
-      router.back();
+      goBackSafely(id);
     } catch (error: any) {
       console.error('Failed to create goal:', error);
       Alert.alert(
@@ -156,7 +157,7 @@ export default function CreateGoalScreen() {
             {/* Header Close Button */}
             <View style={styles.headerRow}>
               <Text style={styles.modalTitle}>Add New Goal</Text>
-              <TouchableOpacity onPress={() => router.back()}>
+              <TouchableOpacity onPress={() => goBackSafely(id)}>
                 <Ionicons name="close" size={26} color="#C7967D" />
               </TouchableOpacity>
             </View>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { goBackSafely } from '../lib/navigation';
 import {
   StyleSheet,
   Text,
@@ -120,7 +121,7 @@ export default function PairingScreen() {
       <View style={styles.content}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => goBackSafely()}
         >
           <Text style={styles.backButtonText}>← Back</Text>
         </TouchableOpacity>

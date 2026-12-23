@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { getGoalProofSignedUrl } from "../../../lib/storage";
+import { goBackSafely } from '../../../lib/navigation';
 
 import WeeklyInsights from '../../../components/WeeklyInsights';
 import { completeGoal } from '../../../lib/goals';
@@ -569,7 +570,7 @@ const myGoals = goals.filter(
         >
           <TouchableOpacity
             onPress={() =>
-              router.back()
+              goBackSafely()
             }
             style={
               styles.backBtn
