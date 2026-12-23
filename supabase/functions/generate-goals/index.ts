@@ -1,3 +1,5 @@
+import { consumeAIRequest } from "../_shared/rateLimit.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -5,7 +7,6 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const lastRequest = new Map<string, number>();
 
 function respond(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -83,30 +84,33 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
-    // 3. Apply a lightweight local rate limit.
-    const now = Date.now();
+    // 3. Validate AI configuration and enforce rate limits.
 
-    for (const [id, timestamp] of lastRequest) {
-      if (now - timestamp >= 10000) {
-        lastRequest.delete(id);
-      }
-    }
+const apiKey = Deno.env.get("GEMINI_API_KEY");
 
-    if (lastRequest.has(user.id)) {
-      return respond({
-        error: "Please wait 10 seconds before generating again.",
-      }, 429);
-    }
+const model =
+  Deno.env.get("GEMINI_MODEL") ||
+  "gemini-3.1-flash-lite";
 
-    const apiKey = Deno.env.get("GEMINI_API_KEY");
-    const model =
-      Deno.env.get("GEMINI_MODEL") || "gemini-3.1-flash-lite";
+if (!apiKey) {
+  return respond({
+    error: "AI service is currently unavailable.",
+  }, 500);
+}
 
-    if (!apiKey) {
-      return respond({ error: "Gemini API key is missing." }, 500);
-    }
+const quota = await consumeAIRequest(
+  supabaseUrl,
+  user.id,
+  "generate-goals"
+);
 
-    lastRequest.set(user.id, now);
+if (!quota.allowed) {
+  return respond({
+    error:
+      quota.error ||
+      "AI usage limit reached.",
+  }, 429);
+}
 
     // 4. Generate structured goals using Gemini.
     const response = await fetch(

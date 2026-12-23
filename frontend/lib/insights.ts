@@ -44,6 +44,13 @@ export async function getWeeklyInsights(
       const details = await error.context
         .json()
         .catch(() => null);
+      
+        if (status === 429) {
+          throw new Error(
+            details?.error ||
+            "AI usage limit reached. Please try again later."
+          );
+        }
 
       throw new Error(
         `HTTP ${status}: ${

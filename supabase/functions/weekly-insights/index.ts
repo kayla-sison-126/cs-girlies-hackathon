@@ -1,3 +1,5 @@
+import { consumeAIRequest } from "../_shared/rateLimit.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -5,7 +7,6 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-const lastRequest = new Map<string, number>();
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -67,6 +68,12 @@ Deno.serve(async (req) => {
     }
 
     const user = await authResponse.json();
+
+      if (!user.id || user.is_anonymous) {
+        return json({
+          error: "Please sign in first.",
+        }, 401);
+      }
 
     let body;
 
@@ -137,26 +144,23 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Basic local rate limiting.
-    const now = Date.now();
+    // Enforce persistent AI usage limits.
 
-    for (const [id, time] of lastRequest) {
-      if (now - time > 60000) {
-        lastRequest.delete(id);
-      }
-    }
+const quota = await consumeAIRequest(
+  supabaseUrl,
+  user.id,
+  "weekly-insights"
+);
 
-    const previous = lastRequest.get(user.id) || 0;
-
-    if (now - previous < 15000) {
-      return json({
-        stats,
-        insight: null,
-        message: "Please wait a few seconds before trying again.",
-      });
-    }
-
-    lastRequest.set(user.id, now);
+if (!quota.allowed) {
+  return json({
+    stats,
+    insight: null,
+    error:
+      quota.error ||
+      "AI usage limit reached.",
+  }, 429);
+}
 
     // Send ONLY aggregate statistics to Gemini.
     const prompt = `
