@@ -101,18 +101,18 @@ export async function submitGoalProof(
     );
   }
 
-  const imageUrl = await uploadGoalProof(
-    photoUri,
-    user.id,
-    goalId
-  );
+  const imagePath = await uploadGoalProof(
+  photoUri,
+  user.id,
+  goalId
+);
 
   const { data, error } = await supabase
     .from('goal_proofs')
     .insert({
       goal_id: goalId,
       submitted_by: user.id,
-      image_url: imageUrl,
+      image_url: imagePath,
       status: 'pending',
     })
     .select()

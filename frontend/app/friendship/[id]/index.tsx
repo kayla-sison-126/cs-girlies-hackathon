@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { getGoalProofSignedUrl } from "../../../lib/storage";
 
 import WeeklyInsights from '../../../components/WeeklyInsights';
 import { completeGoal } from '../../../lib/goals';
@@ -168,15 +169,6 @@ export default function FriendshipHomeScreen() {
                   goal.id
                 );
 
-              console.log(
-                "PROOF:",
-                proof
-              );
-
-              console.log(
-                "PROOF IMAGE URL:",
-                proof?.image_url
-              );
 
               const assignedTo =
   goal.assigned_to ?? null;
@@ -257,7 +249,7 @@ const canReview =
     }
   }
 
-  const handleOpenReviewModal = (
+  const handleOpenReviewModal = async (
     goal: AccountabilityGoal
   ) => {
     /*
@@ -297,11 +289,37 @@ const canReview =
       return;
     }
 
-    setSelectedGoalForReview(
-      goal
+    if (
+    goal.proofStatus !== "pending" ||
+    !goal.proofImageUrl
+  ) {
+    Alert.alert(
+      "Photo unavailable",
+      "There is no pending photo to review."
     );
 
-    setIsReviewModalVisible(true);
+    return;
+  }
+
+  try {
+    const signedUrl = await getGoalProofSignedUrl(
+      goal.proofImageUrl
+    );
+
+    setSelectedGoalForReview({
+      ...goal,
+      proofImageUrl: signedUrl,
+  });
+
+  setIsReviewModalVisible(true);
+} catch (error) {
+  Alert.alert(
+    "Could not access photo",
+    error instanceof Error
+      ? error.message
+      : "Please try again."
+  );
+}
   };
 
 

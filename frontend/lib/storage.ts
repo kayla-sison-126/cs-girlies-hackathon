@@ -1,7 +1,8 @@
-
 import { supabase } from './supabase';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const PROOF_BUCKET = 'goal-proofs';
+const SIGNED_URL_EXPIRY = 300;
 
 export async function uploadGoalProof(
   photoUri: string,
@@ -32,10 +33,10 @@ export async function uploadGoalProof(
     `${userId}/${goalId}/${Date.now()}.jpg`;
 
   const { error } = await supabase.storage
-    .from('goal-proofs')
+    .from(PROOF_BUCKET)
     .upload(filePath, imageData, {
       contentType: 'image/jpeg',
-      cacheControl: '3600',
+      cacheControl: '60',
       upsert: false,
     });
 
@@ -43,9 +44,30 @@ export async function uploadGoalProof(
     throw new Error(error.message);
   }
 
-  const { data } = supabase.storage
-    .from('goal-proofs')
-    .getPublicUrl(filePath);
+  // Store the object path instead of a public URL.
+  return filePath;
+}
 
-  return data.publicUrl;
+/**
+ * Generates a temporary URL for an authorized user.
+ * Storage RLS policies determine whether access is allowed.
+ */
+export async function getGoalProofSignedUrl(
+  filePath: string
+): Promise<string> {
+  if (!filePath) {
+    throw new Error('Photo path is missing.');
+  }
+
+  const { data, error } = await supabase.storage
+    .from(PROOF_BUCKET)
+    .createSignedUrl(filePath, SIGNED_URL_EXPIRY);
+
+  if (error || !data?.signedUrl) {
+    throw new Error(
+      error?.message || 'Could not access this photo.'
+    );
+  }
+
+  return data.signedUrl;
 }
