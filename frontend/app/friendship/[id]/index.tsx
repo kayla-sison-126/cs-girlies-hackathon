@@ -4,6 +4,8 @@ import { getGoalProofSignedUrl } from "../../../lib/storage";
 import WeeklyInsights from '../../../components/WeeklyInsights';
 import { completeGoal } from '../../../lib/goals';
 
+import PetDisplay from '../../../components/PetDisplay';
+
 import {
   View,
   Text,
@@ -75,6 +77,7 @@ export default function FriendshipHomeScreen() {
 
   const [friendName, setFriendName] = useState("Friend");
   const [petName, setPetName] = useState("Buttercup");
+  const [equippedItem, setEquippedItem] =useState<string | null>(null);
   const [heartCount, setHeartCount] = useState(4);
   const [streakDays, setStreakDays] = useState(15);
   const [coins, setCoins] = useState(410);
@@ -120,6 +123,7 @@ export default function FriendshipHomeScreen() {
       );
 
       const pet = await getFriendshipPet(id);
+      setEquippedItem(pet?.equipped_item ?? null);
 
       if (pet) {
         setPetName(
@@ -154,11 +158,6 @@ export default function FriendshipHomeScreen() {
       }
 
       const goalData = await getGoals(id);
-
-      console.log(
-  "ONE-ON-ONE RAW GOALS:",
-  JSON.stringify(goalData, null, 2)
-);
 
       const formattedGoals =
         await Promise.all(
@@ -658,12 +657,11 @@ const myGoals = goals.filter(
             styles.goatContainer
           }
         >
-          <Image
+          <PetDisplay
             source={require("../../../assets/images/friend/goat-main.png")}
-            style={
-              styles.goatImage
-            }
-            resizeMode="contain"
+            equippedItem={equippedItem}
+            variant="full"
+            style={styles.goatImage}
           />
         </View>
 

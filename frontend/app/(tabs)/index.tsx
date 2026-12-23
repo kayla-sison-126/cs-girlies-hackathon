@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useEffect } from 'react';
+import PetDisplay from '../../components/PetDisplay';
 import {
   StyleSheet,
   Text,
@@ -44,6 +45,7 @@ type FriendshipCard = {
   hearts: number;
   coins: number;
   hasCompletedGoalToday: boolean;
+  equippedItem: string | null;
 };
 
 type FriendRequest = {
@@ -174,6 +176,7 @@ export default function StreakBuddiesScreen() {
             id: friendship.id,
             friendName: profile?.username || 'Friend',
             petName: pet?.name || 'Buttercup',
+            equippedItem: (pet?.equipped_item ?? null) as string | null,
             goatVariant,
             streakDays: currentStreak,
             hearts,
@@ -362,13 +365,11 @@ export default function StreakBuddiesScreen() {
                 activeOpacity={0.85}
                 onPress={() => router.push(`/friendship/${item.id}` as any)}
               >
-                <Image
+                <PetDisplay
                   source={goatHeads[item.goatVariant] || goatHeads[1]}
-                  style={[
-                    styles.goatAvatar,
-                    // !isCompleted && styles.silhouetteAvatar,
-                  ]}
-                  resizeMode="contain"
+                  equippedItem={item.equippedItem}
+                  variant="head"
+                  style={styles.goatAvatar}
                 />
 
                 <View style={styles.petCardInfo}>

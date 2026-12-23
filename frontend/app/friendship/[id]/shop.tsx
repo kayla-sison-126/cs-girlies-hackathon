@@ -1,4 +1,7 @@
 import React, { useCallback, useState } from 'react';
+import PetDisplay, {
+  petItemImages,
+} from '../../../components/PetDisplay';
 import {
   equipPetItem,
   getPet,
@@ -97,8 +100,7 @@ export default function FriendshipShop() {
       const formattedItems: ShopItem[] =
         shopItems.map((item) => ({
           ...item,
-          image:
-            itemImages[item.name],
+          image: petItemImages[item.name],
         }));
 
       setItems(formattedItems);
@@ -119,16 +121,11 @@ export default function FriendshipShop() {
        * if it exists.
        */
 
-      const pinkBow =
-        formattedItems.find(
-          (item) => item.name === 'Pink Bow'
-        );
-
-      setSelected(
-        pinkBow ||
-        formattedItems[0] ||
-        null
+      const currentlyEquipped = formattedItems.find(
+        (item) => item.name === pet?.equipped_item
       );
+
+      setSelected(currentlyEquipped ?? null);
     } catch (error) {
       console.error(
         'Failed to load shop:',
@@ -476,22 +473,13 @@ export default function FriendshipShop() {
 
           {/* Goat Stage Area */}
 
-          <View
-            style={styles.stageArea}
-          >
-            <Image
+          <View style={styles.stageArea}>
+            <PetDisplay
               source={require('../../../assets/images/shop/item-tryons/tryon-base.png')}
+              equippedItem={selected?.name ?? null}
+              variant="full"
               style={styles.baseGoat}
-              resizeMode="contain"
             />
-
-            {selected && (
-              <Image
-                source={selected.image}
-                style={styles.accessory}
-                resizeMode="contain"
-              />
-            )}
           </View>
 
           {/* Items Section Header */}

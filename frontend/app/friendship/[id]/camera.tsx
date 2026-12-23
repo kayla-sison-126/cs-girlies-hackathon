@@ -107,13 +107,7 @@ export default function FriendCameraScreen() {
       const goalId = params.goalId as string | undefined;
       const friendshipId = params.id as string | undefined;
 
-      console.log('====================================');
-      console.log('CAMERA TEST LOAD');
-      console.log('CURRENT USER:', user.id);
-      console.log('ROUTE FRIENDSHIP ID:', friendshipId);
-      console.log('ROUTE GOAL ID:', goalId);
-      console.log('====================================');
-
+    
       /*
        * TEST:
        *
@@ -142,15 +136,7 @@ export default function FriendCameraScreen() {
         .eq('is_verifiable', true)
         .is('completed_at', null);
 
-      console.log(
-        'CAMERA GOAL RESULT:',
-        JSON.stringify(data, null, 2)
-      );
-
-      console.log(
-        'CAMERA QUERY ERROR:',
-        error
-      );
+      
 
       if (error) {
         throw error;
@@ -171,15 +157,7 @@ export default function FriendCameraScreen() {
        * Make sure the goal belongs to the friendship
        * from the route.
        */
-      console.log(
-        'GOAL FRIENDSHIP ID:',
-        goal.friendship_id
-      );
-
-      console.log(
-        'ROUTE FRIENDSHIP ID:',
-        friendshipId
-      );
+      
 
       if (goal.friendship_id !== friendshipId) {
         throw new Error(
@@ -208,10 +186,7 @@ export default function FriendCameraScreen() {
           ? friendship.user_b_id
           : friendship.user_a_id;
 
-      console.log(
-        'CAMERA FRIEND ID:',
-        friendId
-      );
+  
 
       /*
        * Put the single goal into the goals array.
@@ -231,23 +206,19 @@ export default function FriendCameraScreen() {
       /*
        * Make sure the selected goal is the goal we just loaded.
        */
-      setSelectedGoalId(goal.id);
+            setSelectedGoalId(goal.id);
 
-      console.log('CAMERA GOAL SUCCESS!');
-    } catch (error: any) {
-      console.error(
-        'Error loading goals:',
-        error
-      );
-
-      Alert.alert(
-        'Could not load goal',
-        error?.message || 'Something went wrong.'
-      );
-    } finally {
-      setLoadingGoals(false);
-    }
-  };
+      } catch (error) {
+        Alert.alert(
+          'Could not load goal',
+          error instanceof Error
+            ? error.message
+            : 'Something went wrong.'
+        );
+      } finally {
+        setLoadingGoals(false);
+      }
+    };
 
   useEffect(() => {
     loadGoals();
